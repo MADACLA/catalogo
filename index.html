@@ -50,14 +50,18 @@ dialog{border:0;padding:0;color:inherit;background:var(--crema);border-radius:22
 .b2{display:block;width:100%;height:56px;background:var(--arena);border-radius:16px;margin-top:10px;font-size:21px}
 .sube{margin-top:12px}.b3{display:block;width:100%;text-align:center;padding:8px;color:var(--vino);text-decoration:underline;font-size:20px}
 #foto{background:var(--papel);text-align:center;padding:12px}#foto img{width:100%;height:62dvh;object-fit:contain}
+[hidden]{display:none!important}#pide b{font-weight:500;font-size:26px}
+.av{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:576px;margin:0 auto;background:var(--papel);border:3px solid var(--wa);border-radius:18px;box-shadow:0 8px 26px rgba(43,33,27,.3);padding:8px 14px 8px 10px;display:flex;align-items:center;gap:12px;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(24px);transition:opacity .3s,transform .3s,visibility .3s}
+.av.si{opacity:1;visibility:visible;transform:none}.av img{width:64px;height:68px;object-fit:contain;flex:none}.av .varias{display:flex;flex:none}.av .varias img{width:42px}.av b{display:block;font-weight:500;font-size:22px;color:var(--wa)}.av span{font-size:18px;line-height:1.15}
 :focus-visible{outline:4px solid var(--cacao);outline-offset:2px}
-@media(max-width:350px){.it .pz:has(.n4){display:grid;grid-template-columns:1fr 1fr;gap:8px}.it .pz:has(.n4) u{display:none}.ancha{flex-direction:column}.ancha .f,.ancha .d{width:100%}}
+@media(max-width:350px){.ver{min-width:84px}#pide{font-size:20px;padding:4px}.av .varias img{width:32px}.av b{white-space:nowrap}.pz .ch{font-size:12px;padding:2px 5px}.it .pz:has(.n4){display:grid;grid-template-columns:1fr 1fr;gap:8px}.it .pz:has(.n4) u{display:none}.ancha{flex-direction:column}.ancha .f,.ancha .d{width:100%}}
 </style></head><body>
 <main id="m"><img class="logo" src="logo.webp" alt="Madacla, Casa Rosendo">
 <h1>Monta tu regalo</h1>
-<ol><li><i>1</i><span>Toca «Añadir» en lo que te guste</span></li><li><i>2</i><span>Añade la casita que quieras</span></li><li><i>3</i><span>Dale a «Pedir por WhatsApp» y nos llega tu lista</span></li></ol>
+<ol><li><i>1</i><span>Toca «Añadir» en lo que te guste</span></li><li><i>2</i><span>Añade la casita que quieras</span></li><li><i>3</i><span>Toca «Ver mi pedido», repásalo y envíalo por WhatsApp</span></li></ol>
 <nav id="menu"></nav></main>
-<div class="bar"><div><button class="ver" id="ver"></button><a class="wa" id="wa" href="https://wa.me/34679168346">Pedir por WhatsApp</a></div></div>
+<div class="bar"><div><button class="ver" id="ver"><b>Menú</b></button><a class="wa" id="wa" href="https://wa.me/34679168346">Preguntar por WhatsApp</a><button class="wa" id="pide" hidden></button></div></div>
+<div class="av" id="aviso" role="status"></div>
 <dialog id="lista" aria-label="Tu pedido"></dialog>
 <dialog id="foto" aria-label="Foto grande"></dialog>
 <noscript><p class="nota">Escríbenos por WhatsApp al 679 16 83 46.</p></noscript>
@@ -89,20 +93,25 @@ function mensaje(){const c=claves();if(!c.length)return 'Hola, he visto el catá
 const linea=k=>{const o=D.cosas[k],p=`<span class="p">${eur(o.p*ped[k])}</span>`;
   return `<div class="it">${o.l?`<div class="pz">${o.l.map(z=>{const y=D.cosas[z];return `<div>${foto(y,o.l.length>3?'n4':'')}<small>${y.t}</small></div>`}).join('<u>+</u>')}</div><div class="l tot"><span>Lote completo</span>${p}</div>`
     :`<div class="u">${foto(o)}<div><span class="n">${o.v}${o.s?`<small>${o.s}</small>`:''}</span>${p}</div></div>`}${paso(k,1)}</div>`};
+let reloj;function avisa(k){const o=D.cosas[k],e=$('#aviso'),im=z=>`<img src="${D.cosas[z].f}" alt="">`;
+  e.innerHTML=(o.l?`<div class="varias">${o.l.map(im).join('')}</div>`:im(k))+`<span><b>✓ Añadido</b>${o.l?'Lote completo':o.v+(o.k?': '+o.s.toLowerCase():'')}${ped[k]>1?` (llevas ${ped[k]})`:''}</span>`;
+  e.classList.add('si');clearTimeout(reloj);reloj=setTimeout(()=>e.classList.remove('si'),2600)}
 function todo(){const c=claves(),n=c.reduce((s,k)=>s+ped[k],0);
   document.querySelectorAll('[data-q]').forEach(e=>{const h=paso(e.dataset.q);if(e.innerHTML!==h)e.innerHTML=h});
   document.querySelectorAll('[data-c]').forEach(e=>e.classList.toggle('si',!!ped[e.dataset.c]));
-  $('#ver').innerHTML=n?`Ver lista (${n})<b>${eur(suma())}</b>`:'Menú';
+  // con algo elegido no se va directo a WhatsApp: primero se repasa la lista con sus fotos
+  $('#wa').hidden=!!n;$('#pide').hidden=!n;$('#pide').innerHTML=`<span>Ver mi pedido (${n})<br><b>${eur(suma())}</b></span>`;
   const u='https://wa.me/'+TEL+'?text='+encodeURIComponent(mensaje());$('#wa').href=u;
   const casa=c.some(k=>D.cosas[k].k||D.cosas[k].l);
-  $('#lista').innerHTML='<h2>Tu pedido</h2>'+(n?c.map(linea).join('')+(casa?'':'<a class="b3" href="#casitas" data-x>¿Lo quieres en una casita? Míralas aquí</a>')
+  $('#lista').innerHTML='<h2>Tu pedido</h2>'+(n?'<p class="nota">Mira que esté todo y envíalo</p>'+c.map(linea).join('')+(casa?'':'<a class="b3" href="#casitas" data-x>¿Lo quieres en una casita? Míralas aquí</a>')
     +`<div class="fin"><div class="l t2"><span>Total</span><span class="p">${eur(suma())}</span></div><a class="wa" href="${u}">Pedir por WhatsApp</a></div><p class="nota">Nos llega tu lista y te contestamos para confirmarla.</p>`:'<p class="nota">Todavía no has añadido nada.</p>')
     +'<button class="b2" data-x>Seguir mirando</button>'+(n?'<button class="b3" data-vacia>Vaciar la lista</button>':'')}
 document.addEventListener('click',e=>{const b=e.target.closest('button,a,dialog');if(!b)return;
   if(b.dataset.k){const k=b.dataset.k,enLista=!!b.closest('dialog'),d=+b.dataset.d;ped[k]=Math.min(20,(ped[k]||0)+d);if(!(ped[k]>0))delete ped[k];
-    const caja=b.closest('[data-q]');try{localStorage.setItem('pedido',JSON.stringify(ped))}catch(x){}todo();
+    const caja=b.closest('[data-q]');try{localStorage.setItem('pedido',JSON.stringify(ped))}catch(x){}todo();if(d>0&&!enLista)avisa(k);else $('#aviso').classList.remove('si');
     const f=enLista?$(`#lista [data-k="${k}"][data-d="${d}"]`)||$('#lista .b2'):caja.querySelector(`[data-d="${d}"]`)||caja.querySelector('button');if(f)f.focus({preventScroll:true})}
-  else if(b.id==='ver'){claves().length?$('#lista').showModal():$('#menu').scrollIntoView()}
+  else if(b.id==='ver')$('#menu').scrollIntoView();
+  else if(b.id==='pide'){$('#aviso').classList.remove('si');$('#lista').showModal();$('#lista').scrollTop=0}
   else if(b.dataset.foto){$('#foto').innerHTML=`<img src="${b.dataset.foto}" alt=""><button class="b2" data-x>Cerrar</button>`;$('#foto').showModal()}
   else if('vacia' in b.dataset){ped={};try{localStorage.removeItem('pedido')}catch(x){}todo();$('#lista').close()}
   else if('x' in b.dataset)b.closest('dialog').close();
